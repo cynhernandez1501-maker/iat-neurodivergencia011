@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>IAT — Neurodivergencias (versión educativa)</title>
+<style>
+  :root{
+    --bg-1: #eaf8f7; /* muy claro */
+    --bg-2: #e2f3f2;
+    --card: #ffffff;
+    --accent: #8fcfc6;
+    --accent-2: #bfe9e0;
+    --muted:#5f6b6b;
+    --text:#073237;
+    --button:#4fb0a3;
+    --danger:#ff6b6b;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:20px;
+  }
+  .wrap{
+    width:920px; max-width:96%;
+    border-radius:16px;
+    background:var(--card);
+    box-shadow: 0 10px 30px rgba(9,30,28,0.08);
+    overflow:hidden;
+  }
+  header{
+    padding:18px 24px;
+    border-bottom:1px solid rgba(11,43,43,0.04);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  header h1{margin:0;font-size:18px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+  .progressTop{height:8px;background:linear-gradient(90deg,#ffffff22,#ffffff00);position:relative}
+  .progressTop > div{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .2s ease}
+  .content{padding:22px}
+  .intro{display:flex;gap:18px;align-items:flex-start}
+  .leftCol{flex:1}
+  .rightCol{width:260px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fbfffe,#f7fffd);box-shadow:inset 0 1px 0 #ffffff8a}
+  .kbd{display:inline-block;padding:6px 10px;border-radius:8px;background:#f0fffd;margin-left:8px;font-weight:700;border:1px solid #e0f6f3}
+  .btn{
+    background:var(--button);color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;margin:6px 0;
+    box-shadow: 0 6px 14px rgba(79,176,163,0.12);
+  }
+  .muted{color:var(--muted);font-size:13px}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .stim{font-size:48px;margin:28px 0;min-height:78px;display:flex;align-items:center;justify-content:center}
+  .labels{display:flex;justify-content:space-between;font-weight:700;color:var(--muted);font-size:15px}
+  .small{font-size:13px;color:var(--muted)}
+  .feedback{height:26px;margin-top:8px}
+  .danger{color:var(--danger);font-weight:700}
+  #result{display:none}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{border:1px solid #f0f6f6;padding:6px;font-size:12px;text-align:left}
+  footer{padding:14px 22px;border-top:1px solid rgba(11,43,43,0.04);display:flex;justify-content:space-between;align-items:center}
+  .small-muted{font-size:12px;color:var(--muted)}
+  input[type="text"]{padding:10px;border-radius:8px;border:1px solid #e7f0ef;width:100%}
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div>
+        <h1>IAT — Neurodivergencias (versión educativa)</h1>
+        <p class="muted">Explora asociaciones implícitas; responde con rapidez usando <span class="kbd">E</span> (izquierda) y <span class="kbd">I</span> (derecha).</p>
+      </div>
+      <div class="small-muted">Anónimo · Descarga local (.csv)</div>
+    </header>
+
+    <div class="progressTop"><div id="progressTopBar"></div></div>
+
+    <div class="content">
+      <div class="intro">
+        <div class="leftCol">
+          <div id="setup">
+            <p class="muted">Esta versión genera un identificador anónimo automáticamente (no es necesario ingresar nombre).</p>
+            <p class="muted">Duración aprox.: 4–7 minutos. Pide a cada participante usar teclado y un ambiente sin distracciones.</p>
+            <div style="margin-top:12px">
+              <button class="btn" id="startBtn">Comenzar prueba (anónimo)</button>
+              <button class="btn" id="instructionsBtn" style="background:#2e8f86">Ver instrucciones</button>
+            </div>
+          </div>
+
+          <div id="instructions" style="display:none;margin-top:14px">
+            <h3>Instrucciones</h3>
+            <ol class="small-muted">
+              <li>En cada ensayo aparecerá una palabra en el centro. Clasifícala según las categorías en pantalla.</li>
+              <li>Presiona <span class="kbd">E</span> si la palabra pertenece a la categoría izquierda; <span class="kbd">I</span> si corresponde a la derecha.</li>
+              <li>Responde rápido, pero sin sacrificar precisión. Si te equivocas verás una X roja; corrige para continuar.</li>
+              <li>La prueba alterna combinaciones; lee las etiquetas al inicio de cada bloque.</li>
+            </ol>
+            <button class="btn" id="closeInstr" style="background:#799f97">Cerrar instrucciones</button>
+          </div>
+
+          <div id="task" style="display:none;margin-top:8px">
+            <div class="labels" id="labelRow">
+              <div id="leftLabel">Izquierda</div>
+              <div id="rightLabel">Derecha</div>
+            </div>
+
+            <div class="center" style="margin-top:10px">
+              <div class="stim" id="stimulus">—</div>
+              <div class="small muted" id="trialInfo">Bloque 1 · Ensayo 1 / 1</div>
+              <div style="height:8px;width:100%;background:#f0f8f7;border-radius:6px;margin-top:10px;overflow:hidden">
+                <div id="blockProgress" style="height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .2s;"></div>
+              </div>
+              <div class="feedback" id="feedback"></div>
+              <div style="margin-top:10px" class="small-muted">Teclas: <span class="kbd">E</span> izquierda · <span class="kbd">I</span> derecha</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="rightCol">
+          <h4 style="margin:6px 0 10px 0">Detalles</h4>
+          <div class="small-muted"><strong>Tipo:</strong> Educativo (anónimo)</div>
+          <div style="height:8px"></div>
+          <div class="small-muted"><strong>Bloques:</strong> 5 (práctica + 2 combinados)</div>
+          <div style="height:8px"></div>
+          <div class="small-muted"><strong>Teclas:</strong> E (izq) · I (der)</div>
+          <div style="height:12px"></div>
+          <div class="small-muted">Al finalizar recibirás un D-score aproximado y podrás descargar un archivo CSV con los datos (localmente).</div>
+        </div>
+      </div>
+
+      <div id="result" style="margin-top:18px">
+        <h3>Resultados</h3>
+        <div id="summary"></div>
+        <div style="margin-top:10px">
+          <button class="btn" id="downloadBtn">Descargar .csv (anónimo)</button>
+          <button class="btn" id="restartBtn" style="background:#6b9e94">Reiniciar</button>
+        </div>
+
+        <h4 style="margin-top:16px">Vista previa de datos</h4>
+        <div style="max-height:220px;overflow:auto">
+          <table id="dataTable"><thead><tr><th>id</th><th>bloque</th><th>ensayo</th><th>tipo</th><th>estimulo</th><th>respuesta</th><th>acierto</th><th>rt_ms</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+    </div>
+
+    <footer>
+      <div class="small-muted">Recomendación: haz 3–5 pruebas piloto antes de aplicar en aula.</div>
+      <div class="small-muted">Archivo generado localmente · No se envía a servidores externos</div>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  // --- Configuración de estímulos (español)
+  const stimuli = {
+    neurodiv: ["Autismo","TDAH","Dislexia","Asperger","Neurodivergente","Diversidad mental"],
+    neurotip: ["Neurotípico","Estándar","Convencional","Normal","Típico","Promedio"],
+    positive: ["Creativo","Capaz","Inteligente","Talentoso","Admirable","Valioso"],
+    negative: ["Problemático","Limitado","Extraño","Difícil","Incapaz","Inadecuado"]
+  };
+
+  const blocksTemplate = [
+    {id:1, name:"Práctica: Categorías (Neurodivergente / Neurotípico)", type:"practice", n:12, left:["neurodiv"], right:["neurotip"]},
+    {id:2, name:"Práctica: Valencia (Positivo / Negativo)", type:"practice", n:12, left:["positive"], right:["negative"]},
+    {id:3, name:"Combinado 1", type:"combined", n:24, left:null, right:null},
+    {id:4, name:"Inversión: Categorías (lado opuesto)", type:"practice", n:12, left:null, right:null},
+    {id:5, name:"Combinado 2", type:"combined", n:24, left:null, right:null}
+  ];
+
+  const KEY_E = "KeyE";
+  const KEY_I = "KeyI";
+  const MIN_RT = 300;
+  const MAX_RT = 10000;
+  const ERROR_PENALTY = 600;
+
+  // State
+  let anonId = "";
+  let blocks = [];
+  let currentBlockIndex = 0;
+  let trialIndex = 0;
+  let trialOrder = [];
+  let trialStart = 0;
+  let results = [];
+  // counterbalance mapping
+  let mappingFirstCombinedIsNeurodivPositive = Math.random() < 0.5;
+
+  // DOM
+  const startBtn = document.getElementById("startBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const instructionsPanel = document.getElementById("instructions");
+  const closeInstr = document.getElementById("closeInstr");
+  const taskEl = document.getElementById("task");
+  const labelLeft = document.getElementById("leftLabel");
+  const labelRight = document.getElementById("rightLabel");
+  const stimEl = document.getElementById("stimulus");
+  const trialInfo = document.getElementById("trialInfo");
+  const progressTopBar = document.getElementById("progressTopBar");
+  const blockProgress = document.getElementById("blockProgress");
+  const feedback = document.getElementById("feedback");
+  const resultEl = document.getElementById("result");
+  const summaryEl = document.getElementById("summary");
+  const dataTableBody = document.querySelector("#dataTable tbody");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  instructionsBtn.onclick = () => { instructionsPanel.style.display="block"; window.scrollTo(0,0); }
+  closeInstr.onclick = () => { instructionsPanel.style.display="none"; }
+
+  startBtn.onclick = startExperiment;
+  restartBtn.onclick = () => location.reload();
+
+  function makeAnonId(){
+    // 6-char alfanum
+    const s = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // avoid confusing chars
+    let out = '';
+    for (let i=0;i<6;i++) out += s[Math.floor(Math.random()*s.length)];
+    return out;
+  }
+
+  function startExperiment(){
+    anonId = makeAnonId();
+    // prepare blocks and mapping
+    blocks = JSON.parse(JSON.stringify(blocksTemplate));
+    if (mappingFirstCombinedIsNeurodivPositive){
+      blocks[2].left = ["neurodiv","positive"]; blocks[2].right = ["neurotip","negative"];
+      blocks[3].left = ["neurotip"]; blocks[3].right = ["neurodiv"];
+      blocks[4].left = ["neurotip","positive"]; blocks[4].right = ["neurodiv","negative"];
+    } else {
+      blocks[2].left = ["neurotip","positive"]; blocks[2].right = ["neurodiv","negative"];
+      blocks[3].left = ["neurotip"]; blocks[3].right = ["neurodiv"];
+      blocks[4].left = ["neurodiv","positive"]; blocks[4].right = ["neurotip","negative"];
+    }
+    // show task UI
+    document.getElementById("setup").style.display = "none";
+    taskEl.style.display = "block";
+    currentBlockIndex = 0; trialIndex = 0; results = [];
+    progressTopBar.style.width = "100%";
+    updateTopProgress();
+    showBlock();
+  }
+
+  function buildTrialsForBlock(block){
+    const arr = [];
+    const categoriesLeft = block.left;
+    const categoriesRight = block.right;
+    const allowed = [];
+    if (Array.isArray(categoriesLeft)) categoriesLeft.forEach(k => allowed.push({k,side:"left"}));
+    if (Array.isArray(categoriesRight)) categoriesRight.forEach(k => allowed.push({k,side:"right"}));
+    function getPool(key){
+      if (key === "neurodiv") return stimuli.neurodiv.slice();
+      if (key === "neurotip") return stimuli.neurotip.slice();
+      if (key === "positive") return stimuli.positive.slice();
+      if (key === "negative") return stimuli.negative.slice();
+      return [];
+    }
+    const perCat = Math.ceil(block.n / allowed.length);
+    allowed.forEach(cat => {
+      let pool = getPool(cat.k);
+      while(pool.length < perCat) pool = pool.concat(pool);
+      shuffleArray(pool);
+      for (let i=0;i<perCat && arr.length < block.n;i++){
+        arr.push({
+          blockId: block.id,
+          blockName: block.name,
+          type: block.type,
+          stim: pool[i],
+          stimCategory: cat.k,
+          correctSide: cat.side
+        });
+      }
+    });
+    shuffleArray(arr);
+    return arr.slice(0, block.n);
+  }
+
+  function renderLabels(block){
+    function catNames(arr){
+      if (!arr) return "";
+      return arr.map(k=>{
+        if (k==="neurodiv") return "Neurodivergente";
+        if (k==="neurotip") return "Neurotípico";
+        if (k==="positive") return "Positivo";
+        if (k==="negative") return "Negativo";
+        return k;
+      }).join(" + ");
+    }
+    labelLeft.textContent = catNames(block.left) || "Izquierda";
+    labelRight.textContent = catNames(block.right) || "Derecha";
+  }
+
+  function showBlock(){
+    feedback.innerHTML = "";
+    const block = blocks[currentBlockIndex];
+    trialOrder = buildTrialsForBlock(block);
+    trialIndex = 0;
+    renderLabels(block);
+    blockProgress.style.width = "0%";
+    showTrial();
+  }
+
+  function showTrial(){
+    const block = blocks[currentBlockIndex];
+    if (trialIndex >= trialOrder.length){
+      currentBlockIndex++;
+      if (currentBlockIndex >= blocks.length){
+        endExperiment();
+        return;
+      } else {
+        stimEl.textContent = "";
+        trialInfo.textContent = `Terminaste ${block.name}. Preparando ${blocks[currentBlockIndex].name}...`;
+        setTimeout(()=>{ renderLabels(blocks[currentBlockIndex]); trialOrder = buildTrialsForBlock(blocks[currentBlockIndex]); trialIndex = 0; showTrial(); }, 900);
+        return;
+      }
+    }
+    const trial = trialOrder[trialIndex];
+    stimEl.textContent = trial.stim;
+    trialInfo.textContent = `${blocks[currentBlockIndex].name} · Ensayo ${trialIndex+1} / ${trialOrder.length}`;
+    blockProgress.style.width = Math.round(((trialIndex)/trialOrder.length)*100) + "%";
+    feedback.innerHTML = "";
+    trialStart = performance.now();
+
+    function onKey(e){
+      if (e.code !== KEY_E && e.code !== KEY_I) return;
+      const rt = Math.round(performance.now() - trialStart);
+      const pressedSide = (e.code === KEY_E) ? "left" : "right";
+      const correct = pressedSide === trial.correctSide;
+      results.push({
+        id: anonId,
+        block: blocks[currentBlockIndex].id,
+        blockName: blocks[currentBlockIndex].name,
+        trialInBlock: trialIndex+1,
+        blockType: blocks[currentBlockIndex].type,
+        stimulus: trial.stim,
+        stimCategory: trial.stimCategory,
+        pressedSide,
+        correct,
+        rt
+      });
+      if (!correct){
+        feedback.innerHTML = '<span class="danger">✖ Error — presiona la tecla correcta para continuar</span>';
+        function onCorrectRecover(ev){
+          if ((ev.code === KEY_E && trial.correctSide==="left") || (ev.code === KEY_I && trial.correctSide==="right")){
+            document.removeEventListener("keydown", onCorrectRecover);
+            document.removeEventListener("keydown", onKey);
+            trialIndex++;
+            showTrial();
+          }
+        }
+        document.addEventListener("keydown", onCorrectRecover);
+      } else {
+        document.removeEventListener("keydown", onKey);
+        trialIndex++;
+        setTimeout(()=> showTrial(), 220);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+  }
+
+  function endExperiment(){
+    document.querySelector("#task").style.display = "none";
+    resultEl.style.display = "block";
+    const dResult = computeDScore(results, blocks);
+    const interp = interpretD(dResult.d);
+    summaryEl.innerHTML = `<strong>D-score (aprox.):</strong> ${dResult.d.toFixed(3)} <br/>
+      <strong>Condición compatible:</strong> ${dResult.compatibleLabel} · <strong>Media RT (ms):</strong> ${Math.round(dResult.meanCompatible)} <br/>
+      <strong>Condición incompatible:</strong> ${dResult.incompatibleLabel} · <strong>Media RT (ms):</strong> ${Math.round(dResult.meanIncompatible)} <br/>
+      <p class="muted">${interp}</p>`;
+
+    // populate table preview
+    dataTableBody.innerHTML = "";
+    results.forEach(r=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${r.id}</td><td>${r.block}</td><td>${r.trialInBlock}</td><td>${r.blockType}</td><td>${r.stimulus}</td><td>${r.pressedSide}</td><td>${r.correct}</td><td>${r.rt}</td>`;
+      dataTableBody.appendChild(tr);
+    });
+    // set download button behavior
+    downloadBtn.onclick = () => {
+      const csv = makeCSV(results);
+      const ts = (new Date()).toISOString().slice(0,19).replace(/[:T]/g,"-");
+      const fname = `iat_resultado_${anonId}_${ts}.csv`;
+      downloadTextFile(csv, fname);
+    };
+  }
+
+  // Utilities
+  function shuffleArray(a){ for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+  function computeDScore(allResults, blocksDef){
+    const block3id = blocksDef[2].id;
+    const block5id = blocksDef[4].id;
+    const b3 = allResults.filter(r=> r.block === block3id);
+    const b5 = allResults.filter(r=> r.block === block5id);
+
+    function cleanAndReplaceErrors(blockTrials){
+      const correctRTs = blockTrials.filter(t => t.correct && t.rt >= MIN_RT && t.rt <= MAX_RT).map(t=>t.rt);
+      const meanCorrect = correctRTs.length ? (correctRTs.reduce((a,b)=>a+b,0)/correctRTs.length) : null;
+      const processed = blockTrials.map(t=>{
+        if (t.rt < MIN_RT || t.rt > MAX_RT) return null;
+        if (t.correct) return t.rt;
+        return (meanCorrect !== null) ? (meanCorrect + ERROR_PENALTY) : (t.rt + ERROR_PENALTY);
+      }).filter(x=> x !== null);
+      return {processed, meanCorrect};
+    }
+
+    const proc3 = cleanAndReplaceErrors(b3);
+    const proc5 = cleanAndReplaceErrors(b5);
+
+    let compatibleBlock = mappingFirstCombinedIsNeurodivPositive ? block3id : block5id;
+    let incompatibleBlock = mappingFirstCombinedIsNeurodivPositive ? block5id : block3id;
+    let meanCompatible = (compatibleBlock === block3id) ? meanOfArray(proc3.processed) : meanOfArray(proc5.processed);
+    let meanIncompatible = (incompatibleBlock === block3id) ? meanOfArray(proc3.processed) : meanOfArray(proc5.processed);
+    const pooled = (compatibleBlock === block3id) ? proc3.processed.concat(proc5.processed) : proc5.processed.concat(proc3.processed);
+    const sd = sdOfArray(pooled);
+    const d = sd > 0 ? (meanIncompatible - meanCompatible) / sd : 0;
+    const compLabel = mappingFirstCombinedIsNeurodivPositive ? "Neurodivergente + Positivo" : "Neurodivergente + Negativo";
+    const incompLabel = mappingFirstCombinedIsNeurodivPositive ? "Neurodivergente + Negativo" : "Neurodivergente + Positivo";
+
+    return {
+      d: d,
+      meanCompatible: meanCompatible || 0,
+      meanIncompatible: meanIncompatible || 0,
+      sd,
+      compatibleLabel: compLabel,
+      incompatibleLabel: incompLabel
+    };
+  }
+
+  function meanOfArray(a){ if (!a || a.length===0) return 0; return a.reduce((s,x)=>s+x,0)/a.length; }
+  function sdOfArray(a){ if (!a || a.length<=1) return 0; const m = meanOfArray(a); const v = a.reduce((s,x)=> s + (x-m)*(x-m), 0) / (a.length - 1); return Math.sqrt(v); }
+
+  function interpretD(d){
+    if (d > 0.35) return "Asociación implícita moderada/fuerte en la dirección de la condición compatible. Interpreta con cautela y úsalo para debate educativo.";
+    if (d < -0.35) return "Asociación implícita moderada/fuerte en la dirección opuesta. Interpreta con cautela y úsalo para debate educativo.";
+    return "Asociación implícita débil o neutra (valor cercano a 0). Recuerda que esto mide asociaciones automáticas, no creencias conscientes.";
+  }
+
+  function makeCSV(rows){
+    const header = ["anon_id","block","blockName","trialInBlock","blockType","stimCategory","stimulus","pressedSide","correct","rt_ms"];
+    const lines = [header.join(",")];
+    rows.forEach(r=>{
+      const line = [
+        escapeCSV(r.id), r.block, escapeCSV(r.blockName), r.trialInBlock, r.blockType, r.stimCategory, escapeCSV(r.stimulus), r.pressedSide, r.correct, r.rt
+      ].join(",");
+      lines.push(line);
+    });
+    return lines.join("\n");
+  }
+  function escapeCSV(s){
+    if (s === null || s === undefined) return "";
+    const str = String(s);
+    if (str.includes(",") || str.includes('"') || str.includes("\n")){
+      return '"' + str.replace(/"/g,'""') + '"';
+    }
+    return str;
+  }
+  function downloadTextFile(text, filename){
+    const blob = new Blob([text], {type: "text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+
+  function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+  // expose small helpers
+  function shuffleArray(a){ return shuffle(a); }
+
+})();
+</script>
+</body>
+</html>
